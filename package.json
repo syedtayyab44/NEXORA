@@ -1,0 +1,20 @@
+{
+  "name": "orbita",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.12.1",
+  "scripts": {
+    "dev": "pnpm --filter @orbita/shared build && pnpm --filter @orbita/db build && pnpm --filter @orbita/ai build && concurrently -k -n api,web -c blue,green \"pnpm --filter @orbita/api dev\" \"pnpm --filter @orbita/web dev\"",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "db:migrate": "pnpm --filter @orbita/db migrate",
+    "seed": "pnpm --filter @orbita/db seed",
+    "start": "pnpm --filter @orbita/api start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.3"
+  }
+}
