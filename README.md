@@ -1,6 +1,9 @@
 # Orbita
 
-Orbita is a local-first workspace for personal and small-business operations. This repository contains a runnable pnpm monorepo with the Phase 1 foundation and completed Phase 2 CRM/project/support workflows, Phase 3 local knowledge/PDF/Vault workflows, and Phase 4 Dev Studio, monitoring, notification, media, and defensive-security workflows.
+Orbita is for individuals and small businesses who want one private, local-first place to run everyday work.
+Everyday use cases: organize projects, tasks, Markdown notes, and PDFs; manage CRM leads and support tickets; automate with AI agents whose actions need approval; keep files local and create encrypted backups.
+
+This repository contains a runnable pnpm monorepo with the Phase 1 foundation and completed Phase 2 CRM/project/support workflows, Phase 3 local knowledge/PDF/Vault workflows, and Phase 4 Dev Studio, monitoring, notification, media, and defensive-security workflows.
 
 ## Requirements
 

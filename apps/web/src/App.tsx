@@ -20,6 +20,40 @@ type AuthMode = "login" | "register";
 type Page = "Home" | "Projects" | "Tasks" | "Needs You" | "Agents" | "Memory" | "Workflows" | "CRM" | "Support" | "Docs" | "Reading" | "Highlights" | "Brag" | "Files" | "PDF" | "Backups" | "Dev Studio" | "Infra" | "Notifications" | "Media" | "Security" | "Devices" | "Account";
 type Phase4PageName = "Dev Studio" | "Infra" | "Notifications" | "Media" | "Security" | "Devices";
 
+const pageDescriptions: Record<Page, string> = {
+  Home: "See your workspace status and find a good place to start.",
+  Projects: "Plan projects and keep related work in one place.",
+  Tasks: "Track what needs doing and move work forward.",
+  "Needs You": "Review proposals and approve sensitive actions before they happen.",
+  Agents: "Set up AI agents, skills, and the tools they are allowed to use.",
+  Memory: "Save useful notes and knowledge for your workspace.",
+  Workflows: "Manage repeatable workflows and scheduled runs.",
+  CRM: "Keep track of leads, outreach, and customer relationships.",
+  Support: "Organize support requests and draft replies for review.",
+  Docs: "Write and organize private Markdown notes.",
+  Reading: "Collect reading items and keep their progress handy.",
+  Highlights: "Save useful highlights from your work and reading.",
+  Brag: "Capture wins and turn them into a weekly summary.",
+  Files: "Store and manage files locally in your workspace.",
+  PDF: "Work with local PDFs without sending them to a cloud service.",
+  Backups: "Create encrypted local backups and request safe restores.",
+  "Dev Studio": "Manage development tasks and agent-assisted work.",
+  Infra: "Monitor the services and endpoints you rely on.",
+  Notifications: "Manage local app tokens and notification delivery.",
+  Media: "Organize local media and build a project showcase.",
+  Security: "Review security scans and manage protective rules.",
+  Devices: "Register devices and check their availability.",
+  Account: "Manage your local identity and workspace access."
+};
+
+const orbitaValueSummary = "One private local app for projects, CRM leads, support tickets, Markdown notes, local PDFs, encrypted backups, and approval-gated AI agents.";
+
+const quickStartSteps: { title: string; description: string; page: Page }[] = [
+  { title: "1. Organize (Projects, Docs & PDFs)", description: "Plan work, write notes, and manage local documents.", page: "Projects" },
+  { title: "2. Grow & Support (Leads & Tickets)", description: "Keep leads and customer requests moving.", page: "CRM" },
+  { title: "3. Automate Safely (AI Skills & Needs You)", description: "Configure agents and review actions before they run.", page: "Agents" }
+];
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
   if (!(init?.body instanceof FormData)) headers.set("content-type", "application/json");
@@ -101,6 +135,8 @@ function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteSearch, setPaletteSearch] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideDismissed, setGuideDismissed] = useState(() => localStorage.getItem("orbita-guide-dismissed") === "true");
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem("orbita-theme") !== "light");
   const inputRef = useRef<HTMLInputElement>(null);
   const userQuery = useQuery({
@@ -137,7 +173,10 @@ function App() {
         setPaletteSearch("");
         setPaletteOpen((open) => !open);
       }
-      if (event.key === "Escape") setPaletteOpen(false);
+      if (event.key === "Escape") {
+        setPaletteOpen(false);
+        setGuideOpen(false);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -213,17 +252,22 @@ function App() {
 
       <main className="main-area">
         <header className="topbar">
-          <button className="breadcrumb-button" onClick={() => setPage("Home")}><span>{user.workspaceName}</span><span className="crumb-slash">/</span><strong>{page}</strong></button>
+          <div className="topbar-heading">
+            <button className="breadcrumb-button" onClick={() => setPage("Home")}><span>{user.workspaceName}</span><span className="crumb-slash">/</span><strong>{page}</strong></button>
+            <span className="page-subtitle">{pageDescriptions[page]}</span>
+          </div>
           <div className="topbar-actions">
             <button className="command-trigger" onClick={() => setPaletteOpen(true)}><Search size={15} /><span>Quick search</span><kbd><Command size={11} /> K</kbd></button>
+            <button className="icon-button help-trigger" aria-label="Open quick guide" title="Open quick guide" onClick={() => setGuideOpen(true)}>?</button>
             <button className="icon-button theme-toggle" aria-label={darkMode ? "Switch to light theme" : "Switch to dark theme"} onClick={toggleTheme}>{darkMode ? <Sun size={17} /> : <Moon size={17} />}</button>
             <button className="profile-button" title={user.email} onClick={() => setPage("Account")}><span className="user-avatar">{user.displayName.charAt(0).toUpperCase()}</span></button>
           </div>
         </header>
 
         <div className="page-content">
+          <div className="page-transition" key={page}>
           {page === "Home"
-            ? <HomePage user={user} apiOnline={!healthQuery.isError} onOpenAccount={() => setPage("Account")} />
+            ? <HomePage user={user} apiOnline={!healthQuery.isError} guideDismissed={guideDismissed} onDismissGuide={() => { localStorage.setItem("orbita-guide-dismissed", "true"); setGuideDismissed(true); }} onNavigate={setPage} onOpenAccount={() => setPage("Account")} />
             : page === "Account"
               ? <AccountPage user={user} onLogout={() => logoutMutation.mutate()} />
               : page === "Brag"
@@ -237,8 +281,22 @@ function App() {
                       : (["Dev Studio", "Infra", "Notifications", "Media", "Security", "Devices"] as const).includes(page as Phase4PageName)
                         ? <Phase4Page page={page as Phase4PageName} canWrite={user.role !== "Client"} />
                         : <WorkspacePage page={page as Exclude<Page, "Home" | "Account" | "Brag" | "Files" | "PDF" | "Backups" | Phase4PageName>} canWrite={user.role !== "Client"} />}
+          </div>
         </div>
       </main>
+
+      {guideOpen && (
+        <div className="guide-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setGuideOpen(false); }}>
+          <section className="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+            <div className="guide-heading">
+              <div><div className="eyebrow">A QUICK TOUR</div><h2 id="guide-title">Start Here — What Orbita Does</h2></div>
+              <button className="icon-button" aria-label="Close quick guide" onClick={() => setGuideOpen(false)}><X size={17} /></button>
+            </div>
+            <p className="muted-copy">{orbitaValueSummary}</p>
+            <QuickStartSteps onNavigate={(target) => { setPage(target); setGuideOpen(false); }} />
+          </section>
+        </div>
+      )}
 
       {paletteOpen && (
         <div className="palette-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setPaletteOpen(false); }}>
@@ -255,9 +313,25 @@ function App() {
   );
 }
 
-function HomePage({ user, apiOnline, onOpenAccount }: { user: User; apiOnline: boolean; onOpenAccount: () => void }) {
+function QuickStartSteps({ onNavigate }: { onNavigate: (page: Page) => void }) {
+  return <div className="quick-start-grid">
+    {quickStartSteps.map((step) => <button className="quick-start-card" key={step.title} onClick={() => onNavigate(step.page)}>
+      <strong>{step.title}</strong><span>{step.description}</span><span className="card-link">Go to {step.page} <ArrowUpRight size={13} /></span>
+    </button>)}
+  </div>;
+}
+
+function HomePage({ user, apiOnline, guideDismissed, onDismissGuide, onNavigate, onOpenAccount }: { user: User; apiOnline: boolean; guideDismissed: boolean; onDismissGuide: () => void; onNavigate: (page: Page) => void; onOpenAccount: () => void }) {
   return (
     <>
+      {!guideDismissed && <section className="onboarding-card" aria-labelledby="onboarding-title">
+        <div className="onboarding-heading">
+          <div><div className="eyebrow">YOUR QUICK GUIDE</div><h2 id="onboarding-title">Start Here — What Orbita Does</h2></div>
+          <button className="icon-button" aria-label="Dismiss quick guide" title="Dismiss quick guide" onClick={onDismissGuide}><X size={17} /></button>
+        </div>
+        <p className="muted-copy">{orbitaValueSummary}</p>
+        <QuickStartSteps onNavigate={onNavigate} />
+      </section>}
       <div className="welcome-row">
         <div><div className="eyebrow">YOUR SPACE IS READY</div><h1>Good to have you here, {user.displayName.split(" ")[0]}.</h1><p className="muted-copy">Your work has a home. Let’s make it useful.</p></div>
         <div className="orbit-art" aria-hidden="true"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit-core"><Compass size={25} /></div></div>
